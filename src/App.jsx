@@ -1,6 +1,60 @@
 import { useState, useRef, useEffect } from 'react'
 import { Stage, Layer, Circle, Rect, Text, Line, Star, RegularPolygon, Group, Transformer } from 'react-konva'
+import { Canvas } from '@react-three/fiber'
+import { OrbitControls, Box, Sphere, Cylinder, Cone, Text3D, Environment, PerspectiveCamera } from '@react-three/drei'
 import './App.css'
+
+// Animated 3D Box Component
+function AnimatedBox({ position, color, speed = 1 }) {
+  const meshRef = useRef()
+  
+  useEffect(() => {
+    const animate = () => {
+      if (meshRef.current) {
+        meshRef.current.rotation.x += 0.01 * speed
+        meshRef.current.rotation.y += 0.01 * speed
+      }
+      requestAnimationFrame(animate)
+    }
+    animate()
+  }, [speed])
+  
+  return (
+    <Box ref={meshRef} position={position} args={[1, 1, 1]}>
+      <meshStandardMaterial color={color} />
+    </Box>
+  )
+}
+
+// Animated Sphere Component
+function AnimatedSphere({ position, color }) {
+  const meshRef = useRef()
+  const [hovered, setHovered] = useState(false)
+  
+  useEffect(() => {
+    const animate = () => {
+      if (meshRef.current) {
+        meshRef.current.position.y = position[1] + Math.sin(Date.now() * 0.002) * 0.5
+        meshRef.current.rotation.z += 0.02
+      }
+      requestAnimationFrame(animate)
+    }
+    animate()
+  }, [position])
+  
+  return (
+    <Sphere 
+      ref={meshRef} 
+      position={position} 
+      args={[0.8, 32, 32]}
+      onPointerOver={() => setHovered(true)}
+      onPointerOut={() => setHovered(false)}
+      scale={hovered ? 1.2 : 1}
+    >
+      <meshStandardMaterial color={hovered ? '#ff6b6b' : color} />
+    </Sphere>
+  )
+}
 
 export default function App() {
   const [shapes, setShapes] = useState([
@@ -15,6 +69,7 @@ export default function App() {
   const [isDrawing, setIsDrawing] = useState(false)
   const [lines, setLines] = useState([])
   const [currentLine, setCurrentLine] = useState([])
+  const [view, setView] = useState('both') // 'konva', 'three', 'both'
   
   const stageRef = useRef()
   const transformerRef = useRef()
@@ -177,167 +232,254 @@ export default function App() {
 
   return (
     <main style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-      <h1>🎨 Advanced React-Konva Demo</h1>
+      <h1>🎨 React-Konva + Three.js Demo</h1>
       
       <div style={{ marginBottom: '20px' }}>
-        <h3>🛠️ Tools</h3>
+        <h3>📺 View Controls</h3>
         <button 
-          style={buttonStyle(tool === 'select')}
-          onClick={() => setTool('select')}
+          style={buttonStyle(view === 'konva')}
+          onClick={() => setView('konva')}
         >
-          🎯 Select
+          🖼️ 2D Canvas
         </button>
         <button 
-          style={buttonStyle(tool === 'add')}
-          onClick={() => setTool('add')}
+          style={buttonStyle(view === 'three')}
+          onClick={() => setView('three')}
         >
-          ➕ Add Circle
+          🌐 3D Scene
         </button>
         <button 
-          style={buttonStyle(tool === 'draw')}
-          onClick={() => setTool('draw')}
+          style={buttonStyle(view === 'both')}
+          onClick={() => setView('both')}
         >
-          ✏️ Draw
+          🔄 Both
         </button>
-        <button 
-          style={buttonStyle(tool === 'delete')}
-          onClick={() => setTool('delete')}
-        >
-          🗑️ Delete
-        </button>
-        
-        <div style={{ marginTop: '10px' }}>
-          <button 
-            style={buttonStyle()}
-            onClick={addRandomShape}
-          >
-            🎲 Random Shape
-          </button>
-          <button 
-            style={buttonStyle()}
-            onClick={clearCanvas}
-          >
-            🧹 Clear All
-          </button>
-        </div>
-        
-        <p style={{ fontSize: '14px', color: '#666', marginTop: '10px' }}>
-          Current tool: <strong>{tool}</strong> | 
-          Selected: {selectedId ? `Shape ${selectedId}` : 'None'} | 
-          Shapes: {shapes.length} | 
-          Lines: {lines.length}
-        </p>
       </div>
 
-      <div style={{ border: '2px solid #333', display: 'inline-block', backgroundColor: '#f9f9f9' }}>
-        <Stage 
-          width={600} 
-          height={450}
-          ref={stageRef}
-          onMouseDown={handleMouseDown}
-          onMousemove={handleMouseMove}
-          onMouseup={handleMouseUp}
-          onClick={handleStageClick}
-        >
-          <Layer>
-            {/* Background grid */}
-            {Array.from({length: 13}, (_, i) => (
-              <Line
-                key={`v${i}`}
-                points={[i * 50, 0, i * 50, 450]}
-                stroke="#e0e0e0"
-                strokeWidth={1}
-              />
-            ))}
-            {Array.from({length: 10}, (_, i) => (
-              <Line
-                key={`h${i}`}
-                points={[0, i * 50, 600, i * 50]}
-                stroke="#e0e0e0"
-                strokeWidth={1}
-              />
-            ))}
+      {(view === 'konva' || view === 'both') && (
+        <div style={{ marginBottom: '20px' }}>
+          <h3>🛠️ 2D Tools</h3>
+          <button 
+            style={buttonStyle(tool === 'select')}
+            onClick={() => setTool('select')}
+          >
+            🎯 Select
+          </button>
+          <button 
+            style={buttonStyle(tool === 'add')}
+            onClick={() => setTool('add')}
+          >
+            ➕ Add Circle
+          </button>
+          <button 
+            style={buttonStyle(tool === 'draw')}
+            onClick={() => setTool('draw')}
+          >
+            ✏️ Draw
+          </button>
+          <button 
+            style={buttonStyle(tool === 'delete')}
+            onClick={() => setTool('delete')}
+          >
+            🗑️ Delete
+          </button>
+          
+          <div style={{ marginTop: '10px' }}>
+            <button 
+              style={buttonStyle()}
+              onClick={addRandomShape}
+            >
+              🎲 Random Shape
+            </button>
+            <button 
+              style={buttonStyle()}
+              onClick={clearCanvas}
+            >
+              🧹 Clear All
+            </button>
+          </div>
+          
+          <p style={{ fontSize: '14px', color: '#666', marginTop: '10px' }}>
+            Current tool: <strong>{tool}</strong> | 
+            Selected: {selectedId ? `Shape ${selectedId}` : 'None'} | 
+            Shapes: {shapes.length} | 
+            Lines: {lines.length}
+          </p>
+        </div>
+      )}
 
-            {/* Drawn lines */}
-            {lines.map((line) => (
-              <Line
-                key={line.id}
-                points={line.points}
-                stroke={line.color}
-                strokeWidth={3}
-                tension={0.5}
-                lineCap="round"
-                lineJoin="round"
-              />
-            ))}
-            
-            {/* Current drawing line */}
-            {currentLine.length > 0 && (
-              <Line
-                points={currentLine}
-                stroke="#ff6b6b"
-                strokeWidth={3}
-                tension={0.5}
-                lineCap="round"
-                lineJoin="round"
-              />
-            )}
+      <div style={{ 
+        display: 'flex', 
+        gap: '20px', 
+        flexWrap: 'wrap',
+        justifyContent: view === 'both' ? 'space-between' : 'center'
+      }}>
+        {(view === 'konva' || view === 'both') && (
+          <div style={{ border: '2px solid #333', backgroundColor: '#f9f9f9' }}>
+            <div style={{ padding: '10px', backgroundColor: '#333', color: 'white', textAlign: 'center' }}>
+              <strong>📐 2D Canvas (Konva)</strong>
+            </div>
+            <Stage 
+              width={view === 'both' ? 450 : 600} 
+              height={400}
+              ref={stageRef}
+              onMouseDown={handleMouseDown}
+              onMousemove={handleMouseMove}
+              onMouseup={handleMouseUp}
+              onClick={handleStageClick}
+            >
+              <Layer>
+                {/* Background grid */}
+                {Array.from({length: view === 'both' ? 10 : 13}, (_, i) => (
+                  <Line
+                    key={`v${i}`}
+                    points={[i * 50, 0, i * 50, 400]}
+                    stroke="#e0e0e0"
+                    strokeWidth={1}
+                  />
+                ))}
+                {Array.from({length: 9}, (_, i) => (
+                  <Line
+                    key={`h${i}`}
+                    points={[0, i * 50, view === 'both' ? 450 : 600, i * 50]}
+                    stroke="#e0e0e0"
+                    strokeWidth={1}
+                  />
+                ))}
 
-            {/* All shapes */}
-            {shapes.map(renderShape)}
+                {/* Drawn lines */}
+                {lines.map((line) => (
+                  <Line
+                    key={line.id}
+                    points={line.points}
+                    stroke={line.color}
+                    strokeWidth={3}
+                    tension={0.5}
+                    lineCap="round"
+                    lineJoin="round"
+                  />
+                ))}
+                
+                {/* Current drawing line */}
+                {currentLine.length > 0 && (
+                  <Line
+                    points={currentLine}
+                    stroke="#ff6b6b"
+                    strokeWidth={3}
+                    tension={0.5}
+                    lineCap="round"
+                    lineJoin="round"
+                  />
+                )}
 
-            {/* Transformer for selected shapes */}
-            {selectedId && tool === 'select' && (
-              <Transformer
-                ref={transformerRef}
-                boundBoxFunc={(oldBox, newBox) => {
-                  // Limit resize
-                  if (newBox.width < 5 || newBox.height < 5) {
-                    return oldBox
-                  }
-                  return newBox
-                }}
+                {/* All shapes */}
+                {shapes.map(renderShape)}
+
+                {/* Transformer for selected shapes */}
+                {selectedId && tool === 'select' && (
+                  <Transformer
+                    ref={transformerRef}
+                    boundBoxFunc={(oldBox, newBox) => {
+                      if (newBox.width < 5 || newBox.height < 5) {
+                        return oldBox
+                      }
+                      return newBox
+                    }}
+                  />
+                )}
+
+                {/* Instructions text */}
+                <Text
+                  x={20}
+                  y={20}
+                  text="Interactive 2D Canvas"
+                  fontSize={14}
+                  fill="#333"
+                  fontStyle="bold"
+                />
+              </Layer>
+            </Stage>
+          </div>
+        )}
+
+        {(view === 'three' || view === 'both') && (
+          <div style={{ border: '2px solid #333', backgroundColor: '#000' }}>
+            <div style={{ padding: '10px', backgroundColor: '#333', color: 'white', textAlign: 'center' }}>
+              <strong>🌐 3D Scene (Three.js)</strong>
+            </div>
+            <Canvas 
+              style={{ 
+                width: view === 'both' ? '450px' : '600px', 
+                height: '400px',
+                display: 'block'
+              }}
+              camera={{ position: [0, 0, 8], fov: 50 }}
+            >
+              <ambientLight intensity={0.6} />
+              <pointLight position={[10, 10, 10]} intensity={1} />
+              <directionalLight position={[-10, -10, -5]} intensity={0.5} />
+              
+              {/* Animated 3D objects */}
+              <AnimatedBox position={[-2, 2, 0]} color="#ff4757" speed={1} />
+              <AnimatedBox position={[2, 2, 0]} color="#2ed573" speed={1.5} />
+              <AnimatedBox position={[0, -2, 0]} color="#3742fa" speed={0.8} />
+              
+              <AnimatedSphere position={[-2, -2, 0]} color="#ffa502" />
+              <AnimatedSphere position={[2, -2, 0]} color="#ff6348" />
+              
+              <Cylinder position={[0, 2, 0]} args={[0.5, 0.5, 1.5, 8]}>
+                <meshStandardMaterial color="#a55eea" />
+              </Cylinder>
+              
+              <Cone position={[0, 0, -2]} args={[0.8, 1.5, 8]}>
+                <meshStandardMaterial color="#26de81" />
+              </Cone>
+              
+              {/* Wireframe sphere in background */}
+              <Sphere position={[0, 0, -4]} args={[3, 16, 16]}>
+                <meshBasicMaterial color="#555" wireframe />
+              </Sphere>
+              
+              <OrbitControls 
+                enablePan={true}
+                enableZoom={true}
+                enableRotate={true}
+                autoRotate={true}
+                autoRotateSpeed={2}
               />
-            )}
-
-            {/* Instructions text */}
-            <Text
-              x={20}
-              y={20}
-              text="React-Konva Advanced Features Demo"
-              fontSize={16}
-              fill="#333"
-              fontStyle="bold"
-            />
-          </Layer>
-        </Stage>
+            </Canvas>
+          </div>
+        )}
       </div>
 
-      <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        <div>
-          <h3>✨ Features Demonstrated</h3>
-          <ul style={{ lineHeight: '1.6' }}>
-            <li>🎯 <strong>Shape Selection & Transformation</strong> - Click and transform shapes</li>
-            <li>🎨 <strong>Multiple Shape Types</strong> - Circles, stars, polygons, rectangles</li>
-            <li>✏️ <strong>Free Drawing</strong> - Draw smooth lines with mouse/touch</li>
-            <li>🔧 <strong>Tool System</strong> - Switch between different interaction modes</li>
-            <li>🎲 <strong>Dynamic Creation</strong> - Add random shapes and colors</li>
-            <li>💫 <strong>Visual Effects</strong> - Shadows, smooth curves, grid background</li>
-            <li>📱 <strong>React Integration</strong> - Full state management with hooks</li>
-          </ul>
-        </div>
+      <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: view === 'both' ? '1fr 1fr' : '1fr', gap: '20px' }}>
+        {(view === 'konva' || view === 'both') && (
+          <div>
+            <h3>🎨 2D Canvas Features</h3>
+            <ul style={{ lineHeight: '1.6' }}>
+              <li>🎯 <strong>Shape Selection & Transformation</strong></li>
+              <li>🎨 <strong>Multiple Shape Types</strong></li>
+              <li>✏️ <strong>Free Drawing</strong></li>
+              <li>🔧 <strong>Tool System</strong></li>
+              <li>🎲 <strong>Dynamic Creation</strong></li>
+              <li>💫 <strong>Visual Effects</strong></li>
+            </ul>
+          </div>
+        )}
         
-        <div>
-          <h3>🎮 How to Use</h3>
-          <ul style={{ lineHeight: '1.6' }}>
-            <li><strong>Select Tool:</strong> Click shapes to select, drag to move, resize with handles</li>
-            <li><strong>Add Tool:</strong> Click anywhere to add a circle</li>
-            <li><strong>Draw Tool:</strong> Click and drag to draw freehand lines</li>
-            <li><strong>Delete Tool:</strong> Click shapes to remove them</li>
-            <li><strong>Random Shape:</strong> Adds various shape types randomly</li>
-            <li><strong>Clear All:</strong> Removes everything from canvas</li>
-          </ul>
-        </div>
+        {(view === 'three' || view === 'both') && (
+          <div>
+            <h3>🌐 3D Scene Features</h3>
+            <ul style={{ lineHeight: '1.6' }}>
+              <li>🔄 <strong>Auto-Rotating Camera</strong></li>
+              <li>🎮 <strong>Orbit Controls</strong> - Click and drag to rotate</li>
+              <li>📦 <strong>Animated Geometries</strong> - Boxes, spheres, cylinders</li>
+              <li>💡 <strong>Advanced Lighting</strong> - Multiple light sources</li>
+              <li>🖱️ <strong>Interactive Objects</strong> - Hover effects</li>
+              <li>🔍 <strong>Zoom & Pan</strong> - Mouse wheel and controls</li>
+            </ul>
+          </div>
+        )}
       </div>
     </main>
   )
