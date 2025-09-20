@@ -2,6 +2,9 @@ import { useState, useRef, useEffect } from 'react'
 import { Stage, Layer, Circle, Rect, Text, Line, Star, RegularPolygon, Group, Transformer } from 'react-konva'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Box, Sphere, Cylinder, Cone, Text3D, Environment, PerspectiveCamera } from '@react-three/drei'
+import FirebaseAuth from './components/FirebaseAuth'
+import FirebaseData from './components/FirebaseData'
+import { useAuth } from './hooks/useFirebase'
 import './App.css'
 
 // Animated 3D Box Component
@@ -57,6 +60,7 @@ function AnimatedSphere({ position, color }) {
 }
 
 export default function App() {
+  const { user } = useAuth()
   const [shapes, setShapes] = useState([
     { type: 'circle', id: 1, x: 100, y: 100, fill: '#ff4757', radius: 25 },
     { type: 'star', id: 2, x: 200, y: 150, fill: '#ffa502', innerRadius: 15, outerRadius: 25, numPoints: 5 },
@@ -69,7 +73,7 @@ export default function App() {
   const [isDrawing, setIsDrawing] = useState(false)
   const [lines, setLines] = useState([])
   const [currentLine, setCurrentLine] = useState([])
-  const [view, setView] = useState('both') // 'konva', 'three', 'both'
+  const [view, setView] = useState('both') // 'konva', 'three', 'both', 'firebase'
   
   const stageRef = useRef()
   const transformerRef = useRef()
@@ -232,7 +236,10 @@ export default function App() {
 
   return (
     <main style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-      <h1>🎨 React-Konva + Three.js Demo</h1>
+      <h1>🎨 React-Konva + Three.js + Firebase Demo</h1>
+      
+      {/* Firebase Authentication */}
+      <FirebaseAuth />
       
       <div style={{ marginBottom: '20px' }}>
         <h3>📺 View Controls</h3>
@@ -253,6 +260,12 @@ export default function App() {
           onClick={() => setView('both')}
         >
           🔄 Both
+        </button>
+        <button 
+          style={buttonStyle(view === 'firebase')}
+          onClick={() => setView('firebase')}
+        >
+          🔥 Firebase
         </button>
       </div>
 
@@ -452,6 +465,12 @@ export default function App() {
         )}
       </div>
 
+      {view === 'firebase' && (
+        <div>
+          <FirebaseData shapes={shapes} lines={lines} />
+        </div>
+      )}
+
       <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: view === 'both' ? '1fr 1fr' : '1fr', gap: '20px' }}>
         {(view === 'konva' || view === 'both') && (
           <div>
@@ -480,7 +499,26 @@ export default function App() {
             </ul>
           </div>
         )}
+        
+        {view === 'firebase' && (
+          <div>
+            <h3>🔥 Firebase Features</h3>
+            <ul style={{ lineHeight: '1.6' }}>
+              <li>🔐 <strong>Authentication</strong> - Google & Email login</li>
+              <li>🗄️ <strong>Firestore Database</strong> - Real-time data sync</li>
+              <li>💾 <strong>Canvas Saving</strong> - Persistent storage</li>
+              <li>📊 <strong>Data Management</strong> - CRUD operations</li>
+              <li>🔄 <strong>Real-time Updates</strong> - Live sync across devices</li>
+              <li>🛡️ <strong>Secure Access</strong> - User-specific data</li>
+            </ul>
+          </div>
+        )}
       </div>
+
+      {/* Firebase Data Component for authenticated users */}
+      {user && view !== 'firebase' && (
+        <FirebaseData shapes={shapes} lines={lines} />
+      )}
     </main>
   )
 }
